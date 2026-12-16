@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Porter</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23d7ff4f'/%3E%3Cpath d='M18 46V18h16a10 10 0 0 1 0 20h-8' fill='none' stroke='%230b0f14' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+:root { --bg:#0b0f14; --panel:#121821; --line:#233042; --text:#e8edf3; --muted:#8b9bb0; --accent:#d7ff4f; --ink:#0b0f14; --good:#5fe0a0; --bad:#ff7a6b; --warn:#ffc65c; color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+a { color: var(--accent); }
+code { background: #1a2230; padding: 1px 5px; border-radius: 4px; font-size: .9em; }
+[hidden] { display: none !important; }
+.bar { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: rgba(11,15,20,.92); backdrop-filter: blur(8px); z-index: 2; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; }
+.brand i { width: 28px; height: 28px; border-radius: 7px; background: var(--accent); display: inline-block; }
+.who { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 14px; }
+.who img { width: 28px; height: 28px; border-radius: 50%; }
+main { max-width: 1040px; margin: 0 auto; padding: 28px 20px 48px; }
+h1 { font-size: clamp(26px, 5vw, 36px); line-height: 1.15; margin: 0 0 10px; }
+.lede, .muted { color: var(--muted); }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
+.form { display: grid; gap: 10px; max-width: 560px; }
+label { font-weight: 600; font-size: 14px; }
+input[type=password], input[type=text] { width: 100%; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line); background: #0d131b; color: var(--text); font: inherit; }
+input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+details summary { cursor: pointer; color: var(--muted); font-size: 14px; }
+details p, details li { color: var(--muted); font-size: 14px; }
+.error { color: var(--bad); margin: 0; min-height: 1.2em; font-size: 14px; }
+button, .button { display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--line); background: #1a2330; color: var(--text); padding: 10px 16px; border-radius: 10px; font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; }
+button:disabled { opacity: .5; cursor: default; }
+.primary { background: var(--accent); color: var(--ink); border-color: var(--accent); }
+.ghost { background: transparent; }
+.small { padding: 6px 12px; font-size: 14px; }
+.head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.head h2 { margin: 0; font-size: 24px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; margin-top: 16px; }
+.game { display: flex; flex-direction: column; gap: 12px; }
+.top { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.game h3 { margin: 0; font-size: 20px; }
+.address { margin: 2px 0 0; font-size: 14px; }
+.role { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; padding: 3px 8px; border-radius: 99px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.role.owner { color: var(--accent); border-color: rgba(215,255,79,.4); }
+.state { margin: 0; font-size: 14px; color: var(--muted); }
+.state.good { color: var(--good); } .state.bad { color: var(--bad); } .state.busy { color: var(--warn); }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 14px; }
+.repo { display: flex; align-items: center; gap: 4px; font-size: 14px; }
+
+.repo .prefix { white-space: nowrap; }
+.repo input { padding: 8px 10px; font-size: 14px; }
+.check { display: flex; align-items: center; gap: 8px; font-weight: 400; cursor: pointer; }
+.check input { accent-color: var(--accent); }
+.progress { height: 6px; background: #0d131b; border-radius: 99px; overflow: hidden; }
+.progress div { height: 100%; width: 0; background: var(--accent); transition: width .4s; }
+ol.steps { margin: 0; padding-left: 20px; font-size: 14px; color: var(--muted); }
+ol.steps li.done { color: var(--good); } ol.steps li.now { color: var(--warn); } ol.steps li.fail { color: var(--bad); }
+.toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: #1a2330; border: 1px solid var(--line); padding: 10px 16px; border-radius: 10px; font-size: 14px; z-index: 5; }
+footer { text-align: center; color: var(--muted); font-size: 13px; padding: 24px 20px 40px; }
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="brand"><i></i> Porter</div>
+  <div id="who" class="who" hidden><img id="face" alt=""><span id="login"></span><button id="out" class="ghost small">Sign out</button></div>
+</header>
+<main>
+  <section id="setup" hidden>
+    <h1>Your Spawn games, to your GitHub.</h1>
+    <p class="lede">Porter ports a Spawn game into a repository of yours, with the Steam, Android and iOS projects and builds that run on GitHub. The work runs on GitHub's free build machines in your Porter repository.</p>
+    <form id="setup-form" class="card form">
+      <label for="token">GitHub token</label>
+      <input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="ghp_…" required>
+      <label for="home">Porter repository</label>
+      <input id="home" type="text" autocomplete="off" spellcheck="false" value="seasidehavenllc/porter" required>
+      <button type="submit" class="primary">Open Porter</button>
+      <p id="setup-error" class="error" role="alert"></p>
+      <details>
+        <summary>What does it need?</summary>
+        <ol>
+          <li>A GitHub token (classic) with <code>repo</code> and <code>workflow</code>. It stays in this browser only.</li>
+          <li>In the Porter repository's Settings → Secrets and variables → Actions, two secrets: <code>SPAWN_TOKEN</code> (your Spawn account token) and <code>PORTER_GH_TOKEN</code> (the same GitHub token).</li>
+        </ol>
+      </details>
+    </form>
+  </section>
+
+  <section id="games" hidden>
+    <div class="head">
+      <h2>Your games</h2>
+      <button id="refresh" class="ghost small">Refresh from Spawn</button>
+    </div>
+    <p id="games-note" class="muted">Games you own and games you build in on Spawn.</p>
+    <div id="list" class="grid"></div>
+  </section>
+  <p id="loading" class="muted">Loading…</p>
+</main>
+<footer>Porter is your own tool; it is not made by or affiliated with Spawn.</footer>
+
+<template id="card">
+  <article class="card game">
+    <div class="top"><div><h3 class="name"></h3><p class="address muted"></p></div><span class="role"></span></div>
+    <p class="state"></p>
+    <div class="row onrepo" hidden><span class="muted">On GitHub:</span><a class="button small primary repolink" target="_blank"></a><a class="button small builds" target="_blank">Builds</a></div>
+    <div class="choose">
+      <div class="repo"><span class="muted prefix"></span><input type="text" class="reponame" spellcheck="false" aria-label="Repository name"></div>
+      <label class="check" style="margin-top:8px"><input type="checkbox" class="private" checked> Private repository</label>
+    </div>
+    <div class="progress" hidden><div></div></div>
+    <ol class="steps" hidden></ol>
+    <div class="row actions"></div>
+  </article>
+</template>
+
+<script type="module">
+const $ = (id) => document.getElementById(id)
+const STEPS = ['Get the game from Spawn', 'Port it', 'Send it to my GitHub', 'Save the result']
+let cfg = JSON.parse(localStorage.getItem('porter') || 'null'), me = null
+
+async function gh(path, opts = {}) {
+  const r = await fetch('https://api.github.com' + path, {
+    cache: 'no-store', ...opts,
+    headers: { authorization: 'Bearer ' + cfg.token, accept: opts.raw ? 'application/vnd.github.raw+json' : 'application/vnd.github+json', 'x-github-api-version': '2022-11-28', ...(opts.body ? { 'content-type': 'application/json' } : {}) },
+  })
+  if (r.status === 204) return null
+  const body = opts.raw && r.ok ? await r.text() : await r.json().catch(() => ({}))
+  if (!r.ok) throw Object.assign(new Error(body.message || 'GitHub answered ' + r.status), { status: r.status })
+  return body
+}
+const data = async (file) => { try { return JSON.parse(await gh(`/repos/${cfg.home}/contents/${file}?ref=porter-data`, { raw: true })) } catch (e) { if (e.status === 404) return null; throw e } }
+const mine = (g) => g.standing === 'owner' || g.standing === 'admin'
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+function toast(text) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = text; document.body.append(t); setTimeout(() => t.remove(), 3000) }
+const slug = (s) => String(s).toLowerCase().replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^[-.]+|[-.]+$/g, '') || 'game'
+
+async function dispatch(workflow, inputs) {
+  const since = Date.now() - 10000
+  await gh(`/repos/${cfg.home}/actions/workflows/${workflow}/dispatches`, { method: 'POST', body: JSON.stringify({ ref: 'main', inputs }) })
+  for (let i = 0; i < 30; i++) { // find the run it started
+    await sleep(2000)
+    const { workflow_runs: runs } = await gh(`/repos/${cfg.home}/actions/workflows/${workflow}/runs?event=workflow_dispatch&per_page=10`)
+    const run = runs.find((r) => Date.parse(r.created_at) >= since && (!inputs || r.display_title === title(inputs)))
+    if (run) return run
+  }
+  throw new Error('GitHub did not start the build. Check the Actions tab of ' + cfg.home + '.')
+}
+const title = (i) => `Port ${i.game} to ${i.repo}`
+
+async function start() {
+  if (!cfg) { $('setup').hidden = false; $('loading').hidden = true; return }
+  try {
+    me = await gh('/user')
+    $('who').hidden = false; $('login').textContent = me.login; $('face').src = me.avatar_url
+    $('setup').hidden = true; $('games').hidden = false
+    await render()
+  } catch (e) {
+    $('setup').hidden = false; $('setup-error').textContent = e.status === 401 ? 'GitHub did not accept that token.' : e.message
+  } finally { $('loading').hidden = true }
+}
+
+async function render() {
+  const [games, repos, active] = await Promise.all([data('games.json'), data('repos.json'), gh(`/repos/${cfg.home}/actions/workflows/porter-port.yml/runs?per_page=20`).then((r) => r.workflow_runs.filter((x) => x.status !== 'completed')).catch(() => [])])
+  const list = $('list'); list.textContent = ''
+  if (!games) { $('games-note').textContent = 'No list yet: tap "Refresh from Spawn" to read your games (about a minute).'; return }
+  $('games-note').textContent = `Games you own and games you build in on Spawn. Read ${new Date(games.at).toLocaleString()}.`
+  for (const g of games.games.sort((a, b) => b.portable - a.portable || mine(b) - mine(a) || a.name.localeCompare(b.name))) list.append(card(g, repos?.[g.address], active.find((r) => r.display_title.startsWith(`Port ${g.address} to `))))
+}
+
+function card(g, repo, running) {
+  const el = $('card').content.firstElementChild.cloneNode(true), q = (s) => el.querySelector(s)
+  q('.name').textContent = g.name
+  q('.address').textContent = g.address + (g.engine ? ' · ' + g.engine : '')
+  q('.role').textContent = mine(g) ? 'Yours' : 'Builder'
+  if (mine(g)) q('.role').classList.add('owner')
+  q('.prefix').textContent = me.login + '/'
+  q('.reponame').value = repo?.name || slug(g.name)
+  const state = q('.state'), actions = q('.actions')
+  if (repo) {
+    q('.onrepo').hidden = false
+    q('.repolink').textContent = repo.owner + '/' + repo.name; q('.repolink').href = repo.url
+    q('.builds').href = repo.actions
+    state.textContent = 'Last sent ' + new Date(repo.at).toLocaleString(); state.className = 'state good'
+  } else state.textContent = g.portable ? 'Not on GitHub yet' : 'This game is on an engine before 6.0, which Porter cannot get yet.'
+  if (!g.portable) { q('.choose').hidden = true; return el }
+  const go = document.createElement('button')
+  go.className = 'primary'; go.textContent = repo ? 'Update on GitHub' : 'Port to GitHub'
+  go.onclick = async () => {
+    go.disabled = true
+    const inputs = { game: g.address, repo: slug(q('.reponame').value), private: q('.private').checked ? 'true' : 'false' }
+    try { follow(el, await dispatch('porter-port.yml', inputs)) } catch (e) { toast(e.message); go.disabled = false }
+  }
+  actions.append(go)
+  if (running) follow(el, running)
+  return el
+}
+
+async function follow(el, run) {
+  const q = (s) => el.querySelector(s), state = q('.state'), steps = q('.steps'), bar = q('.progress')
+  q('.choose').hidden = true; q('.actions').textContent = ''
+  bar.hidden = false; steps.hidden = false; state.className = 'state busy'
+  const log = document.createElement('a'); log.className = 'button small ghost'; log.textContent = 'Details on GitHub'; log.href = run.html_url; log.target = '_blank'
+  q('.actions').append(log)
+  for (;;) {
+    const r = await gh(`/repos/${cfg.home}/actions/runs/${run.id}`)
+    const jobs = await gh(`/repos/${cfg.home}/actions/runs/${run.id}/jobs`).catch(() => ({ jobs: [] }))
+    const ran = jobs.jobs[0]?.steps || []
+    steps.textContent = ''
+    let done = 0
+    for (const name of STEPS) {
+      const s = ran.find((x) => x.name === name), li = document.createElement('li')
+      li.textContent = name
+      if (s?.conclusion === 'success') { li.className = 'done'; done++ } else if (s?.conclusion === 'failure') li.className = 'fail'; else if (s?.status === 'in_progress') li.className = 'now'
+      steps.append(li)
+    }
+    bar.firstElementChild.style.width = (r.status === 'completed' ? 100 : Math.max(5, (done / STEPS.length) * 100)) + '%'
+    state.textContent = r.status === 'queued' ? 'Waiting for a GitHub build machine…' : r.status === 'completed' ? '' : 'Porting on GitHub…'
+    if (r.status === 'completed') {
+      if (r.conclusion === 'success') { toast('Sent to your GitHub'); return render() }
+      state.textContent = 'Stopped (' + r.conclusion + '). "Details on GitHub" shows why.'; state.className = 'state bad'
+      return
+    }
+    await sleep(4000)
+  }
+}
+
+$('setup-form').onsubmit = (e) => {
+  e.preventDefault()
+  cfg = { token: $('token').value.trim(), home: $('home').value.trim().replace(/^https:\/\/github.com\//, '') }
+  localStorage.setItem('porter', JSON.stringify(cfg))
+  $('token').value = ''; $('setup-error').textContent = ''
+  start()
+}
+$('out').onclick = () => { localStorage.removeItem('porter'); location.reload() }
+$('refresh').onclick = async () => {
+  const b = $('refresh'); b.disabled = true; b.textContent = 'Reading Spawn…'
+  try {
+    let run = await dispatch('porter-games.yml')
+    while (run.status !== 'completed') { await sleep(4000); run = await gh(`/repos/${cfg.home}/actions/runs/${run.id}`) }
+    if (run.conclusion !== 'success') toast('Could not read Spawn: is the SPAWN_TOKEN secret set?')
+    await render()
+  } catch (e) { toast(e.message) }
+  b.disabled = false; b.textContent = 'Refresh from Spawn'
+}
+start()
+</script>
+</body>
+</html>
