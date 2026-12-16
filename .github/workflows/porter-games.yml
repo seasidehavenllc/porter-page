@@ -1,0 +1,20 @@
+# The Porter page's "Refresh": reads your games on Spawn and saves the list on the porter-data branch.
+name: porter-games
+run-name: List my Spawn games
+on: workflow_dispatch
+permissions: { contents: write }
+jobs:
+  games:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - name: Install Porter
+        run: npm ci --no-audit --no-fund
+      - name: Read my games on Spawn
+        env: { SPAWN_TOKEN: "${{ secrets.SPAWN_TOKEN }}" }
+        run: node bin/porter.js games > "$RUNNER_TEMP/games.json"
+      - name: Save the list
+        run: scripts/porter-data.sh games "$RUNNER_TEMP/games.json"

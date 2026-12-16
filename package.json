@@ -1,0 +1,29 @@
+{
+  "name": "porter",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "dev": "vite --config web/vite.config.js",
+    "build": "vite build --config web/vite.config.js",
+    "app": "node app/server.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "^0.21.0",
+    "acorn": "^8.19.2",
+    "acorn-walk": "^8.3.5",
+    "ws": "^8.23.2",
+    "yaml": "^2.9.1"
+  },
+  "type": "module",
+  "bin": {
+    "porter": "bin/porter.js"
+  },
+  "devDependencies": {
+    "vite": "^8.4.3"
+  }
+}

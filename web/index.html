@@ -1,0 +1,23 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <title>Porter</title>
+    <style>
+      :root { --sa-t: env(safe-area-inset-top); --sa-r: env(safe-area-inset-right); --sa-b: env(safe-area-inset-bottom); --sa-l: env(safe-area-inset-left); }
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0f16; touch-action: none; user-select: none; -webkit-user-select: none; font-family: system-ui, sans-serif; }
+      /* the game owns the glass: no pan, zoom, double-tap, callout or tap flash anywhere */
+      *, *::before, *::after { touch-action: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+      #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+      #boxes { position: fixed; inset: 0; overflow: hidden; }
+      #status { position: fixed; left: 12px; bottom: 10px; color: #8899aa; font: 12px monospace; }
+    </style>
+  </head>
+  <body>
+    <canvas id="view"></canvas>
+    <div id="boxes"></div>
+    <div id="status"></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
